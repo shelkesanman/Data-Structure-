@@ -1,0 +1,203 @@
+#include <iostream>
+using namespace std;
+
+struct FileNode {
+    string name;
+    int opens;
+    FileNode *left, *right;
+
+    FileNode(string n, int o = 0)
+        : name(n), opens(o), left(nullptr), right(nullptr) {}
+};
+
+FileNode* insertFile(FileNode* root, string name) {
+    if (!root) return new FileNode(name);
+
+    if (name < root->name)
+        root->left = insertFile(root->left, name);
+    else if (name > root->name)
+        root->right = insertFile(root->right, name);
+    else
+        cout << "File already exists.\n";
+
+    return root;
+}
+
+FileNode* searchFile(FileNode* root, string name) {
+    if (!root || root->name == name)
+        return root;
+
+    if (name < root->name)
+        return searchFile(root->left, name);
+
+    return searchFile(root->right, name);
+}
+
+void inorder(FileNode* root) {
+    if (!root) return;
+    inorder(root->left);
+    cout << root->name << " ";
+    inorder(root->right);
+}
+
+void preorder(FileNode* root) {
+    if (!root) return;
+    cout << root->name << " ";
+    preorder(root->left);
+    preorder(root->right);
+}
+
+void postorder(FileNode* root) {
+    if (!root) return;
+    postorder(root->left);
+    postorder(root->right);
+    cout << root->name << " ";
+}
+
+void levelOrder(FileNode* root) {
+    if (!root) return;
+
+    queue<FileNode*> q;
+    q.push(root);
+
+    while (!q.empty()) {
+        FileNode* p = q.front();
+        q.pop();
+
+        cout << p->name << " ";
+
+        if (p->left) q.push(p->left);
+        if (p->right) q.push(p->right);
+    }
+}
+
+struct Folder {
+    string name;
+    vector<Folder*> children;
+    FileNode* files = nullptr;
+
+    Folder(string n) : name(n) {}
+};
+
+Folder* findFolder(Folder* root, const string& name) {
+    if (!root) return nullptr;
+
+    if (root->name == name)
+        return root;
+
+    for (Folder* c : root->children) {
+        Folder* found = findFolder(c, name);
+        if (found) return found;
+    }
+
+    return nullptr;
+}
+
+void showFolders(Folder* root, int depth = 0) {
+    if (!root) return;
+
+    cout << string(depth * 2, ' ')
+         << root->name << "/\n";
+
+    for (Folder* c : root->children)
+        showFolders(c, depth + 1);
+}
+
+int main() {
+    Folder* root = new Folder("Root");
+
+    root->children.push_back(new Folder("Documents"));
+    root->children.push_back(new Folder("Pictures"));
+
+    int ch;
+
+    do {
+        cout << "\n1.Add folder 2.Add file 3.Search file"
+             << " 4.Display folders\n"
+             << "5.Inorder 6.Preorder 7.Postorder"
+             << " 8.Level-order 0.Exit\nChoice: ";
+
+        cin >> ch;
+
+        if (ch == 1) {
+            string parent, name;
+
+            cout << "Parent folder: ";
+            cin >> parent;
+
+            cout << "New folder: ";
+            cin >> name;
+
+            Folder* p = findFolder(root, parent);
+
+            if (p)
+                p->children.push_back(new Folder(name));
+            else
+                cout << "Folder not found.\n";
+        }
+        else if (ch == 2) {
+            string folder, name;
+
+            cout << "Folder: ";
+            cin >> folder;
+
+            cout << "File name: ";
+            cin >> name;
+
+            Folder* p = findFolder(root, folder);
+
+            if (p)
+                p->files = insertFile(p->files, name);
+            else
+                cout << "Folder not found.\n";
+        }
+        else if (ch == 3) {
+            string folder, name;
+
+            cout << "Folder: ";
+            cin >> folder;
+
+            cout << "File name: ";
+            cin >> name;
+
+            Folder* p = findFolder(root, folder);
+
+            FileNode* f = p ? searchFile(p->files, name) : nullptr;
+
+            if (f) {
+                f->opens++;
+                cout << "Found. Access count = "
+                     << f->opens << "\n";
+            }
+            else {
+                cout << "File not found.\n";
+            }
+        }
+        else if (ch == 4) {
+            showFolders(root);
+        }
+        else if (ch >= 5 && ch <= 8) {
+            string folder;
+
+            cout << "Folder: ";
+            cin >> folder;
+
+            Folder* p = findFolder(root, folder);
+
+            if (!p) {
+                cout << "Folder not found.\n";
+                continue;
+            }
+
+            if (ch == 5) inorder(p->files);
+            if (ch == 6) preorder(p->files);
+            if (ch == 7) postorder(p->files);
+            if (ch == 8) levelOrder(p->files);
+
+            cout << "\n";
+        }
+
+    } while (ch != 0);
+
+    return 0;
+}
